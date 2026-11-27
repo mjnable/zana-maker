@@ -216,7 +216,10 @@ final class GeneratorTest extends TestCase
         $this->generator->write($this->generator->planEntity('Library', 'Book'));
         $plan = $this->generator->planRepository('Library', 'Book');
         $this->assertSame('modules/Library/Infrastructure/Persistence/DatabaseBookRepository.php', $plan[0]->relativePath);
-        $this->assertMatchesRegularExpression('#^modules/Library/Infrastructure/Persistence/Migrations/\d{4}_\d{2}_\d{2}_\d{6}_create_books_table\.php$#', $plan[1]->relativePath);
+        // A Doctrine migration class since 2.38 (FE-84).
+        $this->assertMatchesRegularExpression('#^modules/Library/Infrastructure/Persistence/Migrations/Version\d{14}\.php$#', $plan[1]->relativePath);
+        $this->assertStringContainsString("namespace Modules\\Library\\Infrastructure\\Persistence\\Migrations;", $plan[1]->contents);
+        $this->assertStringContainsString("return 'create_books_table';", $plan[1]->contents);
         $this->assertSame([['method' => 'register', 'line' => '$services->scoped(\Modules\Library\Domain\BookRepositoryInterface::class, \Modules\Library\Infrastructure\Persistence\DatabaseBookRepository::class);']], $this->generator->wiring());
         $this->assertSame([], $this->generator->manualSteps());
         $this->generator->write($plan);

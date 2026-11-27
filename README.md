@@ -153,10 +153,21 @@ The built-in stubs live in this package's `stubs/` folder. Copy one to
 | `entity`, `entity-id`, `repository` | `module`, `name`, `namespace` |
 | `value-object`, `value-object-test` | `module`, `name`, `namespace`, `label`, `type`, `rule`, `check`; the test also `domainNamespace`, `valid`, `other`, `invalid` |
 | `database-repository`, `repository-migration` | `module`, `name`, `namespace`, `table`, `label` |
+| `doctrine-repository-migration`, `doctrine-crud-migration` (2.38) | as `repository-migration` and `crud-migration`, plus `namespace`, `class` and `description` |
 | `controller` | `module`, `name`, `namespace`, `path`, `route` |
 
 A `command` or `query` stub copied before 2.8 still works, without the
-fields. Stubs are read with LF line endings, so generated files are the
+fields.
+
+**Migrations (2.38).** `make:repository`, `make:crud` and `make:plan` write a
+Doctrine migration class, `VersionYYYYMMDDHHMMSS.php`, as `make:migration`
+does: non-transactional on MySQL and MariaDB, and recorded by its class
+name, so never rename one that has run. Its description,
+`create_<table>_table`, lets a second run find it, as a migration written
+before 2.38 is found by its file name; either keeps its kind, also with
+`--force`. A `repository-migration` or `crud-migration` stub copied into
+`stubs/` still gives a Zana migration file, and so does a database package
+older than 2.37. Stubs are read with LF line endings, so generated files are the
 same on every system.
 
 The generated code uses `mj-zana/ddd`, `mj-zana/mediator` and

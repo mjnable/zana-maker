@@ -30,6 +30,9 @@ final class Generator
     /** @var list<array{method: string, line: string}> */
     private array $wiring = [];
 
+    /** @var array<string, true> The migration classes named so far, so two in one second differ */
+    private array $versions = [];
+
     public function __construct(private readonly string $basePath)
     {
     }
@@ -205,14 +208,12 @@ final class Generator
         }
 
         $table = str_replace('-', '_', self::kebab($entity)) . 's';
-        $migrations = "modules/{$module}/Infrastructure/Persistence/Migrations";
-        $existing = glob($this->path("{$migrations}/*_create_{$table}_table.php")) ?: [];
-        $migration = $existing === [] ? gmdate('Y_m_d_His') . "_create_{$table}_table.php" : basename($existing[0]);
         $values = ['module' => $module, 'name' => $entity, 'table' => $table, 'label' => strtolower(self::words($entity))];
+        [$migration, $stub, $migrationValues] = $this->migration($module, $table, 'repository-migration');
 
         $files = $this->withWiring($module, [
             $this->file("modules/{$module}/Infrastructure/Persistence/Database{$entity}Repository.php", 'database-repository', [...$values, 'namespace' => "Modules\\{$module}\\Infrastructure\\Persistence"]),
-            $this->file("{$migrations}/{$migration}", 'repository-migration', $values),
+            $this->file($migration, $stub, [...$values, ...$migrationValues]),
         ], ["\$services->scoped(\\Modules\\{$module}\\Domain\\{$entity}RepositoryInterface::class, \\Modules\\{$module}\\Infrastructure\\Persistence\\Database{$entity}Repository::class);"], []);
 
         if (!str_contains((string) file_get_contents($this->path("modules/{$module}/Domain/{$entity}.php")), 'function restore(')) {
@@ -343,10 +344,11 @@ final class Generator
         ];
         $controller = "\\Modules\\{$module}\\Presentation\\Web\\Admin\\{$name}AdminController";
         $views = "modules/{$module}/Resources/views/admin";
+        [$migration, $stub, $migrationValues] = $this->migration($module, $values['table'], 'crud-migration');
 
         return $this->withWiring($module, [
             $this->file("modules/{$module}/Domain/{$name}Status.php", 'crud-status', [...$values, 'namespace' => "Modules\\{$module}\\Domain"]),
-            $this->file("modules/{$module}/Infrastructure/Persistence/Migrations/" . gmdate('Y_m_d_His') . "_create_{$values['table']}_table.php", 'crud-migration', $values),
+            $this->file($migration, $stub, [...$values, ...$migrationValues]),
             $this->file("modules/{$module}/Infrastructure/{$name}Repository.php", 'crud-repository', [...$values, 'namespace' => "Modules\\{$module}\\Infrastructure"]),
             $this->file("modules/{$module}/Presentation/Web/Admin/{$name}AdminController.php", 'crud-controller', [...$values, 'namespace' => "Modules\\{$module}\\Presentation\\Web\\Admin"]),
             $this->file("modules/{$module}/Presentation/Web/Admin/{$name}Preview.php", 'crud-preview-controller', [...$values, 'namespace' => "Modules\\{$module}\\Presentation\\Web\\Admin"]),
@@ -707,6 +709,53 @@ final class Generator
         if (!is_file($this->path("modules/{$module}/{$module}Module.php"))) {
             throw new MakerException("There is no module \"{$module}\"; create it with make:module {$module}.");
         }
+    }
+
+    /**
+     * The migration that creates $table in $directory (FE-84): its path, the stub to render it from, and the values
+     * that stub needs besides the generator's own.
+     *
+     * - A migration for the table already there keeps its path and its kind, so a second run, with or without
+     *   --force, never writes another one: a Zana file is found by its name (2026_01_01_000000_create_books_table.php),
+     *   and a Doctrine class by its description (`return 'create_books_table';`).
+     * - A new one is a Doctrine class (ADR-035), named VersionYYYYMMDDHHMMSS after the first second free in the
+     *   directory, so the migrations of one plan, made in the same second, never take the same name.
+     * - It is a Zana file instead when the application overrides the Zana stub (stubs/<stub>.stub), or when its
+     *   database package predates Doctrine Migrations (2.36 and before).
+     *
+     * @return array{string, string, array<string, string>}
+     */
+    private function migration(string $module, string $table, string $stub): array
+    {
+        $directory = "modules/{$module}/Infrastructure/Persistence/Migrations";
+        $description = "create_{$table}_table";
+        $doctrine = static fn (string $class): array => [
+            'namespace' => "Modules\\{$module}\\Infrastructure\\Persistence\\Migrations",
+            'class' => $class,
+            'description' => $description,
+        ];
+
+        foreach (glob($this->path("{$directory}/*_{$description}.php")) ?: [] as $file) {
+            return ["{$directory}/" . basename($file), $stub, []];
+        }
+        foreach (glob($this->path("{$directory}/Version*.php")) ?: [] as $file) {
+            if (str_contains((string) file_get_contents($file), "return '{$description}';")) {
+                $class = pathinfo($file, PATHINFO_FILENAME);
+
+                return ["{$directory}/{$class}.php", "doctrine-{$stub}", $doctrine($class)];
+            }
+        }
+        if (is_file(rtrim(str_replace('\\', '/', $this->basePath), '/') . "/stubs/{$stub}.stub") || !class_exists('Doctrine\Migrations\AbstractMigration')) {
+            return ["{$directory}/" . gmdate('Y_m_d_His') . "_{$description}.php", $stub, []];
+        }
+
+        $time = time();
+        do {
+            $class = 'Version' . gmdate('YmdHis', $time++);
+        } while (is_file($this->path("{$directory}/{$class}.php")) || isset($this->versions["{$directory}/{$class}"]));
+        $this->versions["{$directory}/{$class}"] = true;
+
+        return ["{$directory}/{$class}.php", "doctrine-{$stub}", $doctrine($class)];
     }
 
     /**

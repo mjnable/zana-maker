@@ -3,6 +3,20 @@
 All Zana packages share one version number and are released together. A release that did
 not change this package is not listed.
 
+## 2.38.0 — unreleased
+
+### Changed
+
+- `make:repository`, `make:crud` and `make:plan` write Doctrine migration classes (FE-84, ADR-035), as
+  `make:migration` does since 2.37: `VersionYYYYMMDDHHMMSS.php` in the module's `Infrastructure/Persistence/Migrations`,
+  non-transactional on MySQL and MariaDB, with the same tables as before.
+  - A second run finds its migration by its description (`create_<table>_table`), as a Zana file written before is
+    found by its name. Either keeps its path and its kind, also with `--force`, so no second migration is written for
+    a table.
+  - The migrations of one plan, made in the same second, take the next free seconds.
+  - A `repository-migration` or `crud-migration` stub copied into the application's `stubs/` still gives a Zana
+    migration file, and so does a database package older than 2.37, which has no Doctrine Migrations.
+
 ## 2.30.0 — 2026-11-21
 
 ### Changed

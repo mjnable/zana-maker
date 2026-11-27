@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\Migrations\AbstractMigration;
+
+/**
+ * A schema migration: the {{ table }} table, where Database{{ name }}Repository stores each {{ label }}.
+ *
+ * It runs in a transaction where a schema change can be undone (SQLite, PostgreSQL), and without one on MySQL and
+ * MariaDB, where a schema change commits the transaction anyway. Change data in a migration of its own:
+ * `make:migration <name> --data`.
+ *
+ * Once it has run, never rename this class or change its namespace: it is recorded by that name, and would run
+ * again as a new migration.
+ */
+final class {{ class }} extends AbstractMigration
+{
+    public function getDescription(): string
+    {
+        return '{{ description }}';
+    }
+
+    public function isTransactional(): bool
+    {
+        return !$this->platform instanceof AbstractMySQLPlatform;
+    }
+
+    public function up(Schema $schema): void
+    {
+        $table = $schema->createTable('{{ table }}');
+        $table->addColumn('id', Types::GUID);
+        $table->addColumn('version', Types::INTEGER);
+        $table->setPrimaryKey(['id']);
+    }
+
+    public function down(Schema $schema): void
+    {
+        $schema->dropTable('{{ table }}');
+    }
+}

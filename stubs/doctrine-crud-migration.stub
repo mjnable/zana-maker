@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\Migrations\AbstractMigration;
+
+/**
+ * A schema migration: the {{ table }} table and its translations, for the back office of {{ title }}.
+ *
+ * It runs in a transaction where a schema change can be undone (SQLite, PostgreSQL), and without one on MySQL and
+ * MariaDB, where a schema change commits the transaction anyway. Change data in a migration of its own:
+ * `make:migration <name> --data`.
+ *
+ * Once it has run, never rename this class or change its namespace: it is recorded by that name, and would run
+ * again as a new migration.
+ */
+final class {{ class }} extends AbstractMigration
+{
+    public function getDescription(): string
+    {
+        return '{{ description }}';
+    }
+
+    public function isTransactional(): bool
+    {
+        return !$this->platform instanceof AbstractMySQLPlatform;
+    }
+
+    public function up(Schema $schema): void
+    {
+        $table = $schema->createTable('{{ table }}');
+        $table->addColumn('id', Types::GUID);
+        $table->addColumn('status', Types::STRING, ['length' => 16, 'default' => 'draft']);
+        $table->addColumn('created_at', Types::DATETIME_MUTABLE);
+        $table->addColumn('updated_at', Types::DATETIME_MUTABLE);
+        $table->addColumn('published_at', Types::DATETIME_MUTABLE, ['notnull' => false]);
+        $table->setPrimaryKey(['id']);
+        $table->addIndex(['status'], '{{ table }}_status_index');
+
+        // One row per locale: the text, and the slug used in localised URLs.
+        $translations = $schema->createTable('{{ table }}_translations');
+        $translations->addColumn('{{ foreign }}_id', Types::GUID);
+        $translations->addColumn('locale', Types::STRING, ['length' => 16]);
+        $translations->addColumn('title', Types::STRING, ['length' => 200]);
+        $translations->addColumn('slug', Types::STRING, ['length' => 200]);
+        $translations->addColumn('body', Types::TEXT);
+        $translations->addUniqueIndex(['{{ foreign }}_id', 'locale'], '{{ table }}_translations_{{ foreign }}_id_locale_unique');
+        $translations->addUniqueIndex(['locale', 'slug'], '{{ table }}_translations_locale_slug_unique');
+        $translations->addForeignKeyConstraint('{{ table }}', ['{{ foreign }}_id'], ['id'], ['onDelete' => 'CASCADE']);
+    }
+
+    public function down(Schema $schema): void
+    {
+        $schema->dropTable('{{ table }}_translations');
+        $schema->dropTable('{{ table }}');
+    }
+}
