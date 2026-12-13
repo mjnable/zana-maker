@@ -104,6 +104,41 @@ final class DesignTokensTest extends TestCase
         $this->assertNotContains('modules/Blog/Resources/views/admin/layout.php', $paths($second), 'one layout, shared');
     }
 
+    /**
+     * 2.43: the back office's layout has the theme switch of the UI/UX standard (section 6): theme.js applies a saved
+     * choice in <head>, before the stylesheets and without defer; theme-switch.js runs the menu. Both are written
+     * when missing, an application's own kept.
+     */
+    public function testMakeCrudWritesTheThemeSwitch(): void
+    {
+        $generator = new Generator($this->base);
+        $generator->write($generator->planModule('Blog', web: true));
+        $paths = static fn (array $files): array => array_map(static fn (GeneratedFile $f): string => $f->relativePath, $files);
+
+        $generator->write($generator->planCrud('Blog', 'Post', ['en']));
+        $this->assertSame(self::stub('assets-theme'), str_replace("\r\n", "\n", (string) file_get_contents("{$this->base}/public/assets/theme.js")));
+        $this->assertSame(self::stub('assets-theme-switch'), str_replace("\r\n", "\n", (string) file_get_contents("{$this->base}/public/assets/theme-switch.js")));
+
+        $layout = str_replace("\r\n", "\n", (string) file_get_contents("{$this->base}/modules/Blog/Resources/views/admin/layout.php"));
+        $script = strpos($layout, "<script src=\"<?= \$this->asset('assets/theme.js') ?>\"></script>");
+        $this->assertNotFalse($script, 'theme.js without defer');
+        $this->assertLessThan(strpos($layout, '<link rel="stylesheet"'), $script, 'before the stylesheets');
+        $this->assertStringContainsString("<script src=\"<?= \$this->asset('assets/theme-switch.js') ?>\" defer></script>", $layout);
+        $this->assertStringContainsString('<div class="theme-switch" data-choice="system" hidden>', $layout, 'hidden without JavaScript');
+        $this->assertStringContainsString('aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu"', $layout);
+        $this->assertSame(['system', 'light', 'dark'], preg_match_all('/role="menuitemradio" aria-checked="(?:true|false)" data-theme-value="([a-z]+)"/', $layout, $values) === 3 ? $values[1] : []);
+        $this->assertDoesNotMatchRegularExpression('/\son[a-z]+=|<script>/', $layout, 'no inline script or handler: the CSP holds');
+
+        $this->assertStringContainsString("localStorage.getItem('theme')", self::stub('assets-theme'));
+        $this->assertStringContainsString("const KEY = 'theme';", self::stub('assets-theme-switch'), 'the switch saves under the key theme.js reads');
+        $this->assertStringContainsString('.theme-switch[hidden], .theme-switch__menu[hidden] { display: none; }', self::stub('assets-admin'));
+
+        file_put_contents("{$this->base}/public/assets/theme.js", '// mine');
+        $second = $paths($generator->planCrud('Blog', 'Page', ['en']));
+        $this->assertNotContains('public/assets/theme.js', $second, "the application's own is kept");
+        $this->assertNotContains('public/assets/theme-switch.js', $second);
+    }
+
     private static function stub(string $name): string
     {
         return str_replace("\r\n", "\n", (string) file_get_contents(dirname(__DIR__) . "/stubs/{$name}.stub"));

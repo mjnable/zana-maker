@@ -3,6 +3,15 @@
 All Zana packages share one version number and are released together. A release that did
 not change this package is not listed.
 
+## 2.43.0 — unreleased
+
+### Added
+
+- `make:crud`'s back office has a theme switch (System, Light, Dark) in its header, as the UI/UX standard now
+  asks of every application with a dark theme. It writes `public/assets/theme.js`, which applies a saved choice in
+  `<head>` before the stylesheets, and `public/assets/theme-switch.js`, which runs the menu, when the application has
+  none; an application's own are kept. Hidden without JavaScript; no inline script.
+
 ## 2.42.0 — 2026-12-13
 
 ### Added

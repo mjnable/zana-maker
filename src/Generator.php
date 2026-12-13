@@ -360,6 +360,9 @@ final class Generator
             // FE-88: the layout's stylesheets, from the design tokens of the UI/UX standard; an application's own are kept.
             ...(is_file($this->path('public/assets/tokens.css')) ? [] : [$this->file('public/assets/tokens.css', 'assets-tokens', [])]),
             ...(is_file($this->path('public/assets/admin.css')) ? [] : [$this->file('public/assets/admin.css', 'assets-admin', [])]),
+            // The theme switch of the layout (2.43): the saved choice applied before the first paint, and the menu.
+            ...(is_file($this->path('public/assets/theme.js')) ? [] : [$this->file('public/assets/theme.js', 'assets-theme', [])]),
+            ...(is_file($this->path('public/assets/theme-switch.js')) ? [] : [$this->file('public/assets/theme-switch.js', 'assets-theme-switch', [])]),
         ], [
             "\$services->scoped(\\Modules\\{$module}\\Infrastructure\\{$name}Repository::class);",
             "\$services->transient({$controller}::class);",
