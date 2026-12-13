@@ -3,7 +3,7 @@
 All Zana packages share one version number and are released together. A release that did
 not change this package is not listed.
 
-## 2.43.0 — unreleased
+## 2.43.0 — 2026-12-13
 
 ### Added
 
