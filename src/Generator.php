@@ -357,6 +357,9 @@ final class Generator
             $this->file("{$views}/{$slug}/confirm-delete.php", 'crud-confirm-delete', $values),
             $this->file("{$views}/{$slug}/preview.php", 'crud-preview', $values),
             ...(is_file($this->path("{$views}/layout.php")) ? [] : [$this->file("{$views}/layout.php", 'crud-layout', $values)]),
+            // FE-88: the layout's stylesheets, from the design tokens of the UI/UX standard; an application's own are kept.
+            ...(is_file($this->path('public/assets/tokens.css')) ? [] : [$this->file('public/assets/tokens.css', 'assets-tokens', [])]),
+            ...(is_file($this->path('public/assets/admin.css')) ? [] : [$this->file('public/assets/admin.css', 'assets-admin', [])]),
         ], [
             "\$services->scoped(\\Modules\\{$module}\\Infrastructure\\{$name}Repository::class);",
             "\$services->transient({$controller}::class);",

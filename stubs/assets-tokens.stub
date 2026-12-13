@@ -1,0 +1,139 @@
+/*
+ * Design tokens of this application: the Zana UI/UX standard (standards/ui-ux.md in the Zana documentation).
+ * Every colour, size and space in the application's styles comes from here. Change a value here, not in a page;
+ * add a token here before using a new value twice. Light and dark themes follow the visitor's system setting;
+ * set data-theme="light" or "dark" on <html> to force one.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Colour roles: what a colour is for, never what it looks like. Text pairs meet WCAG 2.2 AA (4.5:1). */
+  --color-bg: #ffffff;
+  --color-surface: #f8f9fb;
+  --color-surface-raised: #ffffff;
+  --color-border: #e4e7ec;
+  --color-border-strong: #6b7280;
+  --color-text: #111827;
+  --color-text-muted: #4b5563;
+  --color-accent: #4338ca;
+  --color-accent-hover: #3730a3;
+  --color-on-accent: #ffffff;
+  --color-accent-subtle: #eef2ff;
+  --color-focus: #4338ca;
+  --color-success: #15803d;
+  --color-success-subtle: #ecfdf3;
+  --color-warning: #a15c07;
+  --color-warning-subtle: #fffaeb;
+  --color-danger: #b42318;
+  --color-danger-subtle: #fef3f2;
+  --color-info: #1d4ed8;
+  --color-info-subtle: #eff6ff;
+
+  /* Type: the system's own fonts, nothing downloaded. One scale, in rem. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --leading-tight: 1.25;
+  --leading: 1.5;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Space: a 4 px grid. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Shape, depth, motion, sizes. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 999px;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-md: 0 4px 12px rgb(16 24 40 / 0.10);
+  --shadow-lg: 0 12px 32px rgb(16 24 40 / 0.16);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+  --control-height: 2.25rem;
+  --focus-ring: 2px solid var(--color-focus);
+  --content-width: 72rem;
+  --reading-width: 42rem;
+  --sidebar-width: 15rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #0c0e12;
+    --color-surface: #13161c;
+    --color-surface-raised: #1a1e26;
+    --color-border: #2a2f3a;
+    --color-border-strong: #7d8594;
+    --color-text: #e8eaee;
+    --color-text-muted: #a2a9b6;
+    --color-accent: #a5b4fc;
+    --color-accent-hover: #c7d2fe;
+    --color-on-accent: #111827;
+    --color-accent-subtle: #1e2140;
+    --color-focus: #a5b4fc;
+    --color-success: #4ade80;
+    --color-success-subtle: #0f2a1b;
+    --color-warning: #fbbf24;
+    --color-warning-subtle: #2b2210;
+    --color-danger: #f97066;
+    --color-danger-subtle: #2e1513;
+    --color-info: #93c5fd;
+    --color-info-subtle: #12213a;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.6);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0c0e12;
+  --color-surface: #13161c;
+  --color-surface-raised: #1a1e26;
+  --color-border: #2a2f3a;
+  --color-border-strong: #7d8594;
+  --color-text: #e8eaee;
+  --color-text-muted: #a2a9b6;
+  --color-accent: #a5b4fc;
+  --color-accent-hover: #c7d2fe;
+  --color-on-accent: #111827;
+  --color-accent-subtle: #1e2140;
+  --color-focus: #a5b4fc;
+  --color-success: #4ade80;
+  --color-success-subtle: #0f2a1b;
+  --color-warning: #fbbf24;
+  --color-warning-subtle: #2b2210;
+  --color-danger: #f97066;
+  --color-danger-subtle: #2e1513;
+  --color-info: #93c5fd;
+  --color-info-subtle: #12213a;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.6);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration: 0ms;
+  }
+}

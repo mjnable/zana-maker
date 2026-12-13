@@ -80,13 +80,23 @@ final class GeneratedBackOfficeRunsTest extends TestCase
         $this->assertSame(303, $this->get('/admin/posts')->getStatusCode(), 'anonymous editors are sent to the login page');
         $this->signIn();
 
-        $this->assertSame(200, $this->get('/admin/posts')->getStatusCode());
+        $index = $this->get('/admin/posts');
+        $this->assertSame(200, $index->getStatusCode());
+        $empty = (string) $index->getBody();
+        $this->assertStringContainsString('<p class="empty">Nothing here yet.', $empty, 'FE-88: an empty list says so, with the next step');
+        $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/tokens\.css(\?v=\w+)?">\s*<link rel="stylesheet" href="/assets/admin\.css(\?v=\w+)?">#', $empty, 'FE-88: the tokens, then the back office styles');
+        $this->assertStringContainsString('<meta name="viewport" content="width=device-width, initial-scale=1">', $empty);
+        $this->assertStringContainsString('<a class="skip-link" href="#main">', $empty);
+        $this->assertStringNotContainsString('style=', $empty, 'no inline styles: the CSP holds');
         $form = (string) $this->get('/admin/posts/new')->getBody();
         $this->assertStringContainsString('<legend>fr</legend>', $form, 'one fieldset per locale');
 
         $invalid = $this->post('/admin/posts', ['title_en' => '', 'body_en' => 'x'], $form);
         $this->assertSame(422, $invalid->getStatusCode());
         $this->assertStringContainsString('A title is required.', (string) $invalid->getBody());
+        $this->assertStringContainsString('aria-invalid="true" aria-describedby="title_en_error"', (string) $invalid->getBody(), 'FE-88: the error is tied to its field');
+        $this->assertStringContainsString('<p class="error" id="title_en_error">A title is required.</p>', (string) $invalid->getBody());
+        $this->assertStringNotContainsString('aria-invalid="true" aria-describedby="title_fr_error"', (string) $invalid->getBody(), 'only the field in error');
 
         $created = $this->post('/admin/posts', ['title_en' => 'Launch day', 'body_en' => 'We launched.', 'title_fr' => 'Jour de lancement', 'body_fr' => 'Nous avons lancé.'], $form);
         $this->assertSame(303, $created->getStatusCode(), (string) $created->getBody());
@@ -96,7 +106,8 @@ final class GeneratedBackOfficeRunsTest extends TestCase
 
         $page = (string) $this->get($edit)->getBody();
         $this->assertStringContainsString('Saved as a draft.', $page);
-        $this->assertStringContainsString('Status: <strong>draft</strong>', $page);
+        $this->assertStringContainsString('Status: <span class="status">draft</span>', $page);
+        $this->assertStringContainsString('<p class="flash" role="status">Saved as a draft.</p>', $page, 'FE-88: announced to screen readers');
         $this->assertStringContainsString('value="launch-day"', $page, 'slugs come from the titles');
         $this->assertSame(1, preg_match('#href="(/preview/posts/[^"]+)"#', $page, $preview));
 
@@ -106,7 +117,10 @@ final class GeneratedBackOfficeRunsTest extends TestCase
         $this->assertSame('noindex', $draft->getHeaderLine('X-Robots-Tag'));
 
         $this->post("/admin/posts/{$id}/publish", [], $page);
-        $this->assertStringContainsString('Status: <strong>published</strong>', (string) $this->get($edit)->getBody());
+        $this->assertStringContainsString('Status: <span class="status">published</span>', (string) $this->get($edit)->getBody());
+        $list = (string) $this->get('/admin/posts')->getBody();
+        $this->assertStringContainsString('<th scope="col">Title</th>', $list);
+        $this->assertStringNotContainsString('Nothing here yet.', $list);
 
         $confirm = (string) $this->get("/admin/posts/{$id}/delete")->getBody();
         $this->assertStringContainsString('Delete “Launch day”?', $confirm);
@@ -114,6 +128,21 @@ final class GeneratedBackOfficeRunsTest extends TestCase
         $this->assertSame(404, $this->get($edit)->getStatusCode());
 
         $this->assertSame(403, $this->post('/admin/posts', ['title_en' => 'Forged'], '')->getStatusCode(), 'posts need the CSRF token');
+
+        // FE-88's templates print the same values, now inside new markup (badges, table cells, error ids): an editor's
+        // markup stays text in the list and in the form, and in a validation error.
+        $hostile = '"><img src=x onerror=alert(1)><script>alert(2)</script>';
+        $form = (string) $this->get('/admin/posts/new')->getBody();
+        $made = $this->post('/admin/posts', ['title_en' => $hostile, 'body_en' => $hostile, 'slug_en' => 'hostile'], $form);
+        $this->assertSame(303, $made->getStatusCode());
+        foreach (['/admin/posts', $made->getHeaderLine('Location')] as $path) {
+            $html = (string) $this->get($path)->getBody();
+            $this->assertStringContainsString('&quot;&gt;&lt;img src=x onerror=alert(1)&gt;&lt;script&gt;alert(2)&lt;/script&gt;', $html, "{$path}: shown as text");
+            $this->assertStringNotContainsString('<img src=x', $html, $path);
+            $this->assertStringNotContainsString('<script>alert(2)', $html, $path);
+        }
+        $rejected = (string) $this->post('/admin/posts', ['title_en' => '', 'body_en' => $hostile], $form)->getBody();
+        $this->assertStringNotContainsString('<script>alert(2)', $rejected, 'the values kept after a 422 are escaped');
     }
 
     private function boot(): void

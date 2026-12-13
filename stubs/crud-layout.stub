@@ -1,7 +1,16 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="robots" content="noindex"><title><?= $title ?> | Back office</title></head>
-<body>
-  <main><?= $this->section('content') ?></main>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title><?= $title ?> | Back office</title>
+  <link rel="stylesheet" href="<?= $this->asset('assets/tokens.css') ?>">
+  <link rel="stylesheet" href="<?= $this->asset('assets/admin.css') ?>">
+</head>
+<body class="admin">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="admin-header"><span class="product">Back office</span></header>
+  <main id="main" class="admin-main"><?= $this->section('content') ?></main>
 </body>
 </html>

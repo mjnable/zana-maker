@@ -55,6 +55,25 @@ final class AgentsTest extends TestCase
         $this->assertStringNotContainsString('singleton', $files[2]->contents, 'pointers hold no rules of their own');
     }
 
+    public function testEveryApplicationIsPointedToTheUiStandardOfItsVersion(): void
+    {
+        [$agents, $claude, $copilot] = array_map(static fn (GeneratedFile $f): string => $f->contents, (new Generator($this->base))->planAgents('2.42'));
+
+        // FE-88: one section, for every application, that points to the standard instead of repeating it.
+        $this->assertSame(1, substr_count($agents, "\n## User interface\n"));
+        $this->assertStringContainsString('https://raw.githubusercontent.com/mjnable/zana-docs/2.42/standards/ui-ux.md', $agents, 'the standard of this version');
+        foreach (['**Read the standard first,**', 'do not invent another', 'design tokens', '`public/assets/tokens.css`', 'loading, empty, error and success', 'at 320 px wide', 'with the keyboard alone', '4.5:1', 'Say in your summary what you checked.', 'no fonts, styles or scripts from another site'] as $rule) {
+            $this->assertStringContainsString($rule, $agents);
+        }
+        $section = substr($agents, (int) strpos($agents, '## User interface'), (int) strpos($agents, '## Do not') - (int) strpos($agents, '## User interface'));
+        $this->assertGreaterThan(0, strlen($section), 'between Web and Do not');
+        $this->assertLessThan(1600, strlen($section), 'a pointer and the essentials; the rules live in the standard');
+        $this->assertLessThan(strpos($agents, '## User interface'), strpos($agents, '## Web'), 'the Web section is unchanged, before it');
+
+        $this->assertSame("@AGENTS.md\n", $claude, 'Claude Code gets it through AGENTS.md');
+        $this->assertStringNotContainsString('ui-ux', $copilot, 'pointers hold no rules of their own');
+    }
+
     public function testAnEditedFileIsNotReplacedWithoutForce(): void
     {
         $generator = new Generator($this->base);

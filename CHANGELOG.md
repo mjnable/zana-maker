@@ -3,6 +3,23 @@
 All Zana packages share one version number and are released together. A release that did
 not change this package is not listed.
 
+## 2.42.0 — unreleased
+
+### Added
+
+- `AGENTS.md` has a "User interface" section (FE-88, ADR-037), in every application: it points agents to the
+  Zana UI/UX standard of the installed version (`standards/ui-ux.md` in the documentation), and asks them to reuse the
+  application's tokens and components, give every view its states, check narrow and wide screens, the keyboard and
+  contrast, and keep the Content-Security-Policy whole. Run `make:agents --force` after upgrading to get it.
+- `make:crud` writes `public/assets/tokens.css` (the standard's design tokens, light and dark, WCAG 2.2 AA) and
+  `public/assets/admin.css` when the application has none.
+
+### Changed
+
+- The back office `make:crud` writes links those stylesheets, has a header with a skip link, an empty state for an
+  empty list, its messages announced (`role="status"`) and its errors tied to their fields (`aria-invalid`,
+  `aria-describedby`). Back offices written before keep their layout: `make:crud` writes it only when missing.
+
 ## 2.38.0 — 2026-11-27
 
 ### Changed

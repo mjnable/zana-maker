@@ -94,7 +94,8 @@ equivalent `commands` and the `steps`. Unknown keys are errors.
 
 `check` warns (`agents.instructions`, 2.11) when `AGENTS.md` is missing or
 names another Zana version than the installed one; `make:agents` writes the
-commands with the console script it was run with, e.g. `php bin/zana`.
+commands with the console script it was run with, e.g. `php bin/zana`. Since 2.42
+`AGENTS.md` points every application to the Zana UI/UX standard of its version.
 
 For websites:
 
@@ -118,6 +119,11 @@ It needs `mj-zana/view`, `session`, `security` (with a
 - **Preview:** drafts get a signed preview link, valid for an hour.
 - **Access:** the screens are behind session login and the `<items>.edit`
   permission (e.g. `posts.edit`).
+- **Look (2.42):** the layout follows the Zana UI/UX standard: it links
+  `public/assets/tokens.css`, the design tokens, and `public/assets/admin.css`,
+  which `make:crud` writes when the application has neither. Lists have an
+  empty state, errors are tied to their fields, and nothing is inline, so a
+  strict Content-Security-Policy holds.
 
 - **Wiring:** a generated module works straight away.
   - `make:module` writes two marker comments into the module class, one in

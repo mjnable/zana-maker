@@ -116,6 +116,23 @@ https://raw.githubusercontent.com/mjnable/zana-docs/{{ version }}/llms.txt.
 - Catch `MailException` where sending mail can fail, keep what the visitor entered, and log the reason.
 - Answer HTTP errors with the HTTP exceptions (`NotFoundHttpException`, …), not by echoing output.
 
+## User interface
+
+Zana applications follow one UI/UX standard:
+https://raw.githubusercontent.com/mjnable/zana-docs/{{ version }}/standards/ui-ux.md. When you build or
+change a user interface (pages, a back office, or a frontend that uses this application):
+
+- **Read the standard first,** and follow it. It is the only design system: do not invent another, and do
+  not copy the branding, assets or code of another product.
+- **Reuse what exists:** the application's layouts, partials and components, and its design tokens
+  (`public/assets/tokens.css` in a Zana website). Use a token, never a raw colour, size or spacing in a page;
+  add a token or a component where the standard says, rather than a one-off value.
+- **Every view has its states:** loading, empty, error and success, each in words a user understands.
+- **Check it before you finish:** at 320 px wide and on a desktop, with the keyboard alone (visible focus,
+  logical order), and with text contrast of at least 4.5:1 (WCAG 2.2 AA). Say in your summary what you checked.
+- **Keep the Content-Security-Policy whole:** styles and scripts in files the application serves, or with the
+  page's nonce; no fonts, styles or scripts from another site, and no `style="…"` attributes.
+
 ## Do not
 
 - Do not edit `vendor/`, `var/` or generated caches; run `{{ console }} cache:clear` instead.
